@@ -26,7 +26,7 @@ def test_ignores_binary_files(tmp_path: Path):
 
 
 def test_detects_risky_workflow_permissions(tmp_path: Path):
-    workflow = tmp_path / ".github" / "workflows"
+    workflow = tmp_path / ".github" / "workflows" / "nested"
     workflow.mkdir(parents=True)
     (workflow / "ci.yml").write_text(
         "permissions: write-all\n"
@@ -45,7 +45,22 @@ def test_missing_path_raises():
         scan_repository("definitely-not-a-real-repository-path")
 
 
-def test_hidden_files_are_opt_in(tmp_path: Path):
+def test_dotfiles_are_scanned_by_default(tmp_path: Path):
     (tmp_path / ".env").write_text('password="top-secret-password"')
+    assert len(scan_secrets(tmp_path)) == 1
+    assert scan_secrets(tmp_path, include_hidden=False) == []
+
+
+def test_symlinked_files_are_not_followed(tmp_path: Path):
+    outside = tmp_path.parent / "outside-secret.txt"
+    outside.write_text('password="secret-outside-repository"')
+    (tmp_path / "linked.txt").symlink_to(outside)
     assert scan_secrets(tmp_path) == []
-    assert len(scan_secrets(tmp_path, include_hidden=True)) == 1
+
+
+def test_symlinked_directories_are_not_traversed(tmp_path: Path):
+    outside = tmp_path.parent / "outside-dir"
+    outside.mkdir()
+    (outside / "leak.txt").write_text('password="secret-outside-repository"')
+    (tmp_path / "linked-dir").symlink_to(outside, target_is_directory=True)
+    assert scan_secrets(tmp_path) == []
