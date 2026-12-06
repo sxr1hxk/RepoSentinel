@@ -16,7 +16,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("path", nargs="?", default=".", help="Repository directory (default: current directory).")
     parser.add_argument("--json", action="store_true", help="Print machine-readable JSON.")
-    parser.add_argument("--include-hidden", action="store_true", help="Scan hidden files and directories.")
+    parser.add_argument(
+        "--exclude-hidden", action="store_true",
+        help="Skip hidden files and directories (not recommended for secret scanning).",
+    )
     parser.add_argument("--fail-on", choices=("high", "medium", "low"), default="high",
                         help="Minimum severity that produces exit code 1 (default: high).")
     return parser
@@ -28,7 +31,7 @@ SEVERITY_ORDER = {"low": 1, "medium": 2, "high": 3}
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
-        findings = scan_repository(args.path, include_hidden=args.include_hidden)
+        findings = scan_repository(args.path, include_hidden=not args.exclude_hidden)
     except (OSError, ValueError) as exc:
         print(f"reposentinel: {exc}", file=sys.stderr)
         return 2
