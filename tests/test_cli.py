@@ -14,3 +14,9 @@ def test_clean_repo_returns_zero(tmp_path, capsys):
     (tmp_path / "app.py").write_text("print('hello')\n")
     assert main([str(tmp_path)]) == 0
     assert "0 finding" in capsys.readouterr().out
+
+
+def test_exclude_hidden_skips_dotfiles(tmp_path, capsys):
+    (tmp_path / ".env").write_text('password="top-secret-password"')
+    assert main([str(tmp_path), "--exclude-hidden"]) == 0
+    assert "0 finding" in capsys.readouterr().out
