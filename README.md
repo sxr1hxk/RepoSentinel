@@ -2,7 +2,7 @@
 
 **Catch common repository security footguns before they ship.**
 
-RepoSentinel is a lightweight, local-first scanner for Git repositories. It checks tracked project content (and optionally hidden files) for common hard-coded credential patterns and reviews GitHub Actions workflows for risky permission settings.
+RepoSentinel is a lightweight, local-first scanner for Git repositories. It checks project files for common hard-coded credential patterns and reviews GitHub Actions workflows for risky permission settings. It runs locally and does not upload repository contents.
 
 ## Install
 
@@ -19,7 +19,7 @@ pytest
 
 ## Usage
 
-Scan the current repository:
+Scan the current repository, including hidden files such as `.env`:
 
 ```bash
 reposentinel
@@ -31,10 +31,10 @@ Scan a specific checkout and emit JSON:
 reposentinel ../my-project --json
 ```
 
-Include hidden files such as `.env`:
+Exclude hidden files (not recommended for secret scanning):
 
 ```bash
-reposentinel --include-hidden
+reposentinel --exclude-hidden
 ```
 
 Fail on medium-severity findings too:
@@ -58,13 +58,16 @@ reposentinel --fail-on medium
 
 ## Safety and limitations
 
+- Hidden files are scanned by default because credentials often live in dotfiles. Use `--exclude-hidden` only when you intentionally want to skip them.
+- The scanner skips Git metadata, common virtual environments, generated/vendor directories, binary files, and files larger than 1 MB.
+- Symlinked files and directories are not followed, preventing scans from escaping the requested repository tree.
 - Secret matches are redacted in output; do not paste real credentials into issue reports.
-- Hidden files and directories are excluded by default. Use `--include-hidden` to scan them.
-- Large files over 1 MB, binary files, and common generated/vendor directories are skipped.
 - Pattern matching can produce false positives and cannot prove a repository is secret-free.
 - Workflow checks are heuristic. Review the surrounding job steps and token exposure before changing permissions.
 
-RepoSentinel runs locally and does not upload repository contents.
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, tests, and the pull request process. Please include safe, synthetic test fixtures—never real credentials.
 
 ## License
 
