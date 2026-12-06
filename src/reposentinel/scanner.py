@@ -39,24 +39,31 @@ class Finding:
         return asdict(self)
 
 
-def _iter_files(root: Path, include_hidden: bool = False) -> Iterable[Path]:
-    for current, dirs, names in os.walk(root):
+def _iter_files(root: Path, include_hidden: bool = True) -> Iterable[Path]:
+    """Yield bounded regular files without following symlinks or generated directories."""
+    for current, dirs, names in os.walk(root, followlinks=False):
+        current_path = Path(current)
         dirs[:] = [
             name for name in dirs
-            if name not in SKIP_DIRS and (include_hidden or not name.startswith("."))
+            if name not in SKIP_DIRS
+            and (include_hidden or not name.startswith("."))
+            and not (current_path / name).is_symlink()
         ]
         for name in names:
-            path = Path(current) / name
+            path = current_path / name
             if not include_hidden and any(part.startswith(".") for part in path.relative_to(root).parts):
                 continue
             try:
+                if path.is_symlink():
+                    continue
                 if path.is_file() and path.stat().st_size <= MAX_FILE_BYTES:
                     yield path
             except OSError:
                 continue
 
 
-def scan_secrets(root: Path, include_hidden: bool = False) -> list[Finding]:
+def scan_secrets(root: Path, include_hidden: bool = True) -> list[Finding]:
+    """Find common credential patterns in regular text files, including dotfiles."""
     findings: list[Finding] = []
     for path in _iter_files(root, include_hidden):
         try:
@@ -82,11 +89,14 @@ def scan_secrets(root: Path, include_hidden: bool = False) -> list[Finding]:
 
 
 def scan_workflows(root: Path) -> list[Finding]:
+    """Inspect GitHub Actions workflow files, including nested workflow folders."""
     findings: list[Finding] = []
     workflow_dir = root / ".github" / "workflows"
-    if not workflow_dir.is_dir():
+    if not workflow_dir.is_dir() or workflow_dir.is_symlink():
         return findings
-    for path in sorted(workflow_dir.glob("*.y*ml")):
+    for path in sorted(workflow_dir.rglob("*.y*ml")):
+        if path.is_symlink():
+            continue
         try:
             lines = path.read_text(encoding="utf-8").splitlines()
         except (OSError, UnicodeDecodeError):
@@ -111,7 +121,7 @@ def scan_workflows(root: Path) -> list[Finding]:
     return findings
 
 
-def scan_repository(path: str | Path, include_hidden: bool = False) -> list[Finding]:
+def scan_repository(path: str | Path, include_hidden: bool = True) -> list[Finding]:
     """Run built-in checks against a repository directory."""
     root = Path(path).expanduser().resolve()
     if not root.exists():
