@@ -7,7 +7,7 @@ name = "reposentinel"
 version = "0.1.0"
 description = "A lightweight security and hygiene scanner for Git repositories."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = { text = "MIT" }
 dependencies = []
 
@@ -26,4 +26,4 @@ addopts = "-ra"
 
 [tool.ruff]
 line-length = 100
-target-version = "py39"
+target-version = "py310"
