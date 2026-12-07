@@ -117,6 +117,23 @@ def test_ignores_local_docker_and_sha_pinned_actions(tmp_path: Path):
     assert not [item for item in scan_workflows(tmp_path) if item.rule == "workflow-unpinned-action"]
 
 
+
+def test_skips_oversized_workflow_files(tmp_path: Path):
+    workflow = tmp_path / ".github" / "workflows" / "large.yml"
+    workflow.parent.mkdir(parents=True)
+    workflow.write_text("uses: actions/checkout@v4\n" + ("# filler\n" * 150_000))
+    assert scan_workflows(tmp_path) == []
+
+
+def test_does_not_follow_symlinked_workflow_directories(tmp_path: Path):
+    outside = tmp_path.parent / "external-workflows"
+    outside.mkdir()
+    (outside / "ci.yml").write_text("steps:\n  - uses: actions/checkout@v4\n")
+    workflow_dir = tmp_path / ".github" / "workflows"
+    workflow_dir.mkdir(parents=True)
+    (workflow_dir / "external").symlink_to(outside, target_is_directory=True)
+    assert scan_workflows(tmp_path) == []
+
 def test_missing_path_raises():
     import pytest
     with pytest.raises(FileNotFoundError):
