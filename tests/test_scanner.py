@@ -81,6 +81,20 @@ def test_detects_mutable_action_and_reusable_workflow_refs(tmp_path: Path):
     assert findings[2].evidence == "owner/repo/.github/workflows/release.yml@stable"
 
 
+
+def test_detects_action_in_yaml_flow_mapping_step(tmp_path: Path):
+    workflow = tmp_path / ".github" / "workflows" / "ci.yml"
+    workflow.parent.mkdir(parents=True)
+    workflow.write_text(
+        "jobs:\n"
+        "  test:\n"
+        "    steps:\n"
+        "      - { name: checkout, uses: actions/checkout@v4 }\n"
+    )
+    findings = [item for item in scan_workflows(tmp_path) if item.rule == "workflow-unpinned-action"]
+    assert len(findings) == 1
+    assert findings[0].evidence == "actions/checkout@v4"
+
 def test_detects_pull_request_target_in_inline_and_list_event_syntax(tmp_path: Path):
     workflow = tmp_path / ".github" / "workflows" / "ci.yml"
     workflow.parent.mkdir(parents=True)
