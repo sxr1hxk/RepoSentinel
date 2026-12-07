@@ -142,7 +142,8 @@ def scan_workflows(root: Path) -> list[Finding]:
                 if (
                     re.search(r"""(?i)^\s*["']?pull_request_target["']?\s*:""", line)
                     or re.search(r"""(?i)^\s*-\s*["']?pull_request_target["']?\s*(?:#.*)?$""", line)
-                    or re.search(r"""(?i)^\s*on\s*:\s*\[[^\]]*["']?pull_request_target["']?""", line)
+                    or re.search(r"""(?i)^\s*["']?on["']?\s*:\s*\[[^\]]*["']?pull_request_target["']?""", line)
+                    or re.search(r"""(?i)^\s*["']?on["']?\s*:\s*\{[^}]*["']?pull_request_target["']?\s*:""", line)
                 ):
                     findings.append(Finding(
                         "workflow-pull-request-target", "high", relative, number,
