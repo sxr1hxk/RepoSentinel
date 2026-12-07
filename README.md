@@ -2,7 +2,7 @@
 
 **Catch common repository security footguns before they ship.**
 
-RepoSentinel is a lightweight, local-first scanner for Git repositories. It checks project files for common hard-coded credential patterns and reviews GitHub Actions workflows for risky permission settings. It runs locally and does not upload repository contents.
+RepoSentinel is a lightweight, local-first scanner for Git repositories. It checks project files for common hard-coded credential patterns and reviews GitHub Actions workflows for risky permissions and mutable action references. It runs locally and does not upload repository contents.
 
 ## Install
 
@@ -55,6 +55,7 @@ reposentinel --fail-on medium
 | `workflow-write-all` | Medium | Broad GitHub Actions write-all permissions |
 | `workflow-pull-request-target` | High | Workflows using the privileged pull_request_target event |
 | `workflow-content-write` | Medium | Workflows granting contents: write |
+| `workflow-unpinned-action` | Medium | Third-party actions and reusable workflows not pinned to a full commit SHA |
 
 ## Safety and limitations
 
@@ -63,7 +64,8 @@ reposentinel --fail-on medium
 - Symlinked files and directories are not followed, preventing scans from escaping the requested repository tree.
 - Secret matches are redacted in output; do not paste real credentials into issue reports.
 - Pattern matching can produce false positives and cannot prove a repository is secret-free.
-- Workflow checks are heuristic. Review the surrounding job steps and token exposure before changing permissions.
+- Workflow checks are heuristic. Action pinning checks flag non-SHA refs such as version tags and branches; local actions, Docker actions, and expression-based references are outside this rule's scope. Review workflow syntax and context before changing anything.
+- Pinning an action to a full commit SHA is more resistant to a moved tag, but maintainers should still review the pinned commit and update it deliberately.
 
 ## Contributing
 
