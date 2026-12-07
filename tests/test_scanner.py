@@ -41,8 +41,7 @@ def test_detects_common_secret_environment_variable_names(tmp_path: Path):
     )
     findings = scan_secrets(tmp_path)
     assert [item.rule for item in findings] == [
-        "generic-secret-assignment", "generic-secret-assignment",
-        "generic-secret-assignment",
+        "aws-access-key", "generic-secret-assignment", "generic-secret-assignment",
     ]
 
 
