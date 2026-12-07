@@ -19,3 +19,4 @@ jobs:
       - run: python -m pip install -e ".[dev]"
       - run: pytest
       - run: ruff check .
+      - run: reposentinel . --fail-on medium
