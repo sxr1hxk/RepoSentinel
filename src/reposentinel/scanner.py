@@ -128,7 +128,11 @@ def scan_workflows(root: Path) -> list[Finding]:
                     "workflow-write-all", "medium", relative, number,
                     "Workflow grants write-all permissions; prefer minimum required scopes.",
                 ))
-            if re.search(r"(?i)\bpull_request_target\s*:", line):
+            if (
+                re.search(r"""(?i)^\s*["']?pull_request_target["']?\s*:""", line)
+                or re.search(r"""(?i)^\s*-\s*["']?pull_request_target["']?\s*(?:#.*)?$""", line)
+                or re.search(r"""(?i)^\s*on\s*:\s*\[[^\]]*["']?pull_request_target["']?""", line)
+            ):
                 findings.append(Finding(
                     "workflow-pull-request-target", "high", relative, number,
                     "Review pull_request_target carefully; untrusted pull-request code must not receive secrets or write tokens.",
