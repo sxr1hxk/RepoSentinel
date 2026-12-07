@@ -104,6 +104,7 @@ def test_detects_pull_request_target_in_inline_and_list_event_syntax(tmp_path: P
     findings = scan_workflows(tmp_path)
     assert [item.rule for item in findings] == ["workflow-pull-request-target"]
 
+
 def test_ignores_local_docker_and_sha_pinned_actions(tmp_path: Path):
     workflow = tmp_path / ".github" / "workflows" / "ci.yml"
     workflow.parent.mkdir(parents=True)
