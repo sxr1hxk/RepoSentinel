@@ -33,11 +33,11 @@ def test_detects_unquoted_secret_assignments_but_not_env_lookups(tmp_path: Path)
 
 def test_detects_common_secret_environment_variable_names(tmp_path: Path):
     (tmp_path / ".env").write_text(
-        "AWS_SECRET_ACCESS_KEY=abcDEF1234567890\\n"
-        'DATABASE_URL="postgres://user:pass123@example.invalid/db"\\n'
-        'SIGNING_KEY="signing-key-value-123"\\n'
-        'API_TOKEN="${API_TOKEN}"\\n'
-        'PASSWORD="%PASSWORD%"\\n'
+        "AWS_SECRET_ACCESS_KEY=abcDEF1234567890\n"
+        'DATABASE_URL="postgres://user:pass123@example.invalid/db"\n'
+        'SIGNING_KEY="signing-key-value-123"\n'
+        'API_TOKEN="${API_TOKEN}"\n'
+        'PASSWORD="%PASSWORD%"\n'
     )
     findings = scan_secrets(tmp_path)
     assert [item.rule for item in findings] == [
