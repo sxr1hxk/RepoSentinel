@@ -24,7 +24,7 @@ SECRET_PATTERNS = [
         r"\s*[:=]\s*['\"][^'\"]{8,}['\"]"
     )),
 ]
-USES_LINE = re.compile(r"""^\s*uses\s*:\s*["']?([^"'#\s]+)""", re.IGNORECASE)
+USES_LINE = re.compile(r"""^\s*(?:-\s*)?uses\s*:\s*["']?([^"'#\s]+)""", re.IGNORECASE)
 FULL_COMMIT_SHA = re.compile(r"^[0-9a-f]{40}$", re.IGNORECASE)
 
 
@@ -70,7 +70,7 @@ def scan_secrets(root: Path, include_hidden: bool = True) -> list[Finding]:
     for path in _iter_files(root, include_hidden):
         try:
             raw = path.read_bytes()
-            if b"\\0" in raw:
+            if b"\0" in raw:
                 continue
             content = raw.decode("utf-8")
         except (OSError, UnicodeDecodeError):
@@ -80,7 +80,6 @@ def scan_secrets(root: Path, include_hidden: bool = True) -> list[Finding]:
             for rule, pattern in SECRET_PATTERNS:
                 match = pattern.search(line)
                 if match:
-                    # Never echo the matched credential into output.
                     findings.append(Finding(
                         rule, "high", relative, line_number,
                         "Possible hard-coded credential detected.",
@@ -96,7 +95,6 @@ def _unpinned_action_reference(line: str) -> str | None:
     if not match:
         return None
     reference = match.group(1)
-    # Local actions, Docker actions, and expressions use different pinning semantics.
     if reference.startswith(("./", "docker://", "${{")):
         return None
     if "@" not in reference:
