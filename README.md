@@ -53,7 +53,7 @@ reposentinel --fail-on medium
 | `slack-token` | High | Slack token prefixes |
 | `generic-secret-assignment` | High | Credential-like assignments with quoted or token-like unquoted values |
 | `workflow-write-all` | Medium | Broad GitHub Actions write-all permissions |
-| `workflow-pull-request-target` | High | Workflows using the privileged pull_request_target event |
+| `workflow-pull-request-target` | High | Workflows using the privileged pull_request_target event, including block, list, and inline-list syntax |
 | `workflow-content-write` | Medium | Workflows granting contents: write |
 | `workflow-unpinned-action` | Medium | Third-party actions and reusable workflows not pinned to a full commit SHA |
 
