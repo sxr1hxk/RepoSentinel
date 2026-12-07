@@ -17,11 +17,14 @@ MAX_FILE_BYTES = 1_000_000
 SECRET_PATTERNS = [
     ("private-key", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----")),
     ("aws-access-key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
-    ("github-token", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b")),
+    ("github-token", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b")),
     ("slack-token", re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b")),
     ("generic-secret-assignment", re.compile(
         r"(?i)\b(?:api[_-]?key|access[_-]?token|client[_-]?secret|password)\b"
-        r"\s*[:=]\s*['\"][^'\"]{8,}['\"]"
+        r"\s*[:=]\s*(?:['\"][^'\"]{8,}['\"]|"
+        r"(?=[A-Za-z0-9_./+=:-]{8,}(?:\s|$|#))"
+        r"(?=[A-Za-z0-9_./+=:-]*[A-Za-z])(?=[A-Za-z0-9_./+=:-]*\d)"
+        r"[A-Za-z0-9_./+=:-]+)"
     )),
 ]
 USES_LINE = re.compile(r"""^\s*(?:-\s*)?uses\s*:\s*["']?([^"'#\s]+)""", re.IGNORECASE)
