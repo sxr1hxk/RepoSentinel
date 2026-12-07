@@ -45,12 +45,14 @@ def test_ignores_binary_files(tmp_path: Path):
 
 
 def test_detects_risky_workflow_permissions(tmp_path: Path):
-    workflow = tmp_path / ".github" / "workflows" / "nested"
+    workflow = tmp_path / ".github" / "workflows"
     workflow.mkdir(parents=True)
-    (workflow / "ci.yml").write_text(
-        "permissions: write-all\n"
+    (workflow / "privileged.yml").write_text(
         "on:\n"
         "  pull_request_target:\n"
+        "permissions: write-all\n"
+    )
+    (workflow / "deploy.yml").write_text(
         "permissions:\n"
         "  contents: write\n"
     )
@@ -77,7 +79,6 @@ def test_detects_mutable_action_and_reusable_workflow_refs(tmp_path: Path):
     assert findings[0].evidence == "actions/checkout@v4"
     assert findings[1].evidence == "owner/repo/.github/workflows/build.yml@main"
     assert findings[2].evidence == "owner/repo/.github/workflows/release.yml@stable"
-
 
 
 def test_detects_pull_request_target_in_inline_and_list_event_syntax(tmp_path: Path):
