@@ -2,7 +2,7 @@
 
 **Catch common repository security footguns before they ship.**
 
-RepoSentinel is a lightweight, local-first scanner for Git repositories. It checks project files for common hard-coded credential patterns and reviews GitHub Actions workflows for risky permissions and mutable action references. It runs locally and does not upload repository contents.
+RepoSentinel is a local-first Git repository security scanner that detects common hard-coded secrets and risky GitHub Actions workflow settings without uploading repository contents.
 
 ## Install
 
