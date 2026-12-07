@@ -51,7 +51,7 @@ reposentinel --fail-on medium
 | `aws-access-key` | High | AWS access-key ID pattern |
 | `github-token` | High | Classic and fine-grained GitHub token prefixes |
 | `slack-token` | High | Slack token prefixes |
-| `generic-secret-assignment` | High | Credential-like assignments with quoted or token-like unquoted values |
+| `generic-secret-assignment` | High | Common credential assignments (API keys, tokens, passwords, database URLs, signing keys) with quoted or token-like unquoted values |
 | `workflow-write-all` | Medium | Broad GitHub Actions write-all permissions |
 | `workflow-pull-request-target` | High | Workflows using the privileged pull_request_target event, including block, list, and inline-list syntax |
 | `workflow-content-write` | Medium | Workflows granting contents: write |
@@ -63,7 +63,7 @@ reposentinel --fail-on medium
 - The scanner skips Git metadata, common virtual environments, generated/vendor directories, binary files, and files larger than 1 MB.
 - Symlinked files and directories are not followed, preventing scans from escaping the requested repository tree.
 - Secret matches are redacted in output; do not paste real credentials into issue reports.
-- Pattern matching can produce false positives and cannot prove a repository is secret-free.
+- Pattern matching can produce false positives and cannot prove a repository is secret-free. Common environment placeholders such as `${NAME}`, `%NAME%`, and `<NAME>` are excluded from the generic assignment rule.
 - Workflow checks are heuristic. Action pinning checks flag non-SHA refs such as version tags and branches; local actions, Docker actions, and expression-based references are outside this rule's scope. Review workflow syntax and context before changing anything.
 - Pinning an action to a full commit SHA is more resistant to a moved tag, but maintainers should still review the pinned commit and update it deliberately.
 
