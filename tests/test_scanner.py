@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from reposentinel.scanner import scan_repository, scan_secrets, scan_workflows
 
 
@@ -158,7 +160,10 @@ def test_does_not_follow_symlinked_workflow_directories(tmp_path: Path):
     (outside / "ci.yml").write_text("steps:\n  - uses: actions/checkout@v4\n")
     workflow_dir = tmp_path / ".github" / "workflows"
     workflow_dir.mkdir(parents=True)
-    (workflow_dir / "external").symlink_to(outside, target_is_directory=True)
+    try:
+        (workflow_dir / "external").symlink_to(outside, target_is_directory=True)
+    except OSError as exc:
+        pytest.skip(f"Symlink creation is unavailable: {exc}")
     assert scan_workflows(tmp_path) == []
 
 def test_missing_path_raises():
@@ -177,7 +182,10 @@ def test_dotfiles_are_scanned_by_default(tmp_path: Path):
 def test_symlinked_files_are_not_followed(tmp_path: Path):
     outside = tmp_path.parent / "outside-secret.txt"
     outside.write_text("pass" + 'word="secret-outside-repository"')
-    (tmp_path / "linked.txt").symlink_to(outside)
+    try:
+        (tmp_path / "linked.txt").symlink_to(outside)
+    except OSError as exc:
+        pytest.skip(f"Symlink creation is unavailable: {exc}")
     assert scan_secrets(tmp_path) == []
 
 
@@ -185,5 +193,8 @@ def test_symlinked_directories_are_not_traversed(tmp_path: Path):
     outside = tmp_path.parent / "outside-dir"
     outside.mkdir()
     (outside / "leak.txt").write_text("pass" + 'word="secret-outside-repository"')
-    (tmp_path / "linked-dir").symlink_to(outside, target_is_directory=True)
+    try:
+        (tmp_path / "linked-dir").symlink_to(outside, target_is_directory=True)
+    except OSError as exc:
+        pytest.skip(f"Symlink creation is unavailable: {exc}")
     assert scan_secrets(tmp_path) == []
