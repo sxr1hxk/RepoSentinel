@@ -12,7 +12,7 @@ def test_json_report_and_exit_code(tmp_path, capsys):
 
 
 def test_clean_repo_returns_zero(tmp_path, capsys):
-    (tmp_path / "app.py").write_text("print('hello')\\n")
+    (tmp_path / "app.py").write_text("print('hello')\n")
     assert main([str(tmp_path)]) == 0
     assert "0 finding" in capsys.readouterr().out
 
