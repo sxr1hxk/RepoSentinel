@@ -109,48 +109,55 @@ def _unpinned_action_reference(line: str) -> str | None:
 
 
 def scan_workflows(root: Path) -> list[Finding]:
-    """Inspect GitHub Actions workflows, including permissions and action pinning."""
+    """Inspect bounded GitHub Actions workflow files without following symlinks."""
     findings: list[Finding] = []
     workflow_dir = root / ".github" / "workflows"
     if not workflow_dir.is_dir() or workflow_dir.is_symlink():
         return findings
-    for path in sorted(workflow_dir.rglob("*.y*ml")):
-        if path.is_symlink():
-            continue
-        try:
-            lines = path.read_text(encoding="utf-8").splitlines()
-        except (OSError, UnicodeDecodeError):
-            continue
-        relative = path.relative_to(root).as_posix()
-        for number, line in enumerate(lines, 1):
-            if re.search(r"(?i)^\s*permissions\s*:\s*write-all\s*(?:#.*)?$", line):
-                findings.append(Finding(
-                    "workflow-write-all", "medium", relative, number,
-                    "Workflow grants write-all permissions; prefer minimum required scopes.",
-                ))
-            if (
-                re.search(r"""(?i)^\s*["']?pull_request_target["']?\s*:""", line)
-                or re.search(r"""(?i)^\s*-\s*["']?pull_request_target["']?\s*(?:#.*)?$""", line)
-                or re.search(r"""(?i)^\s*on\s*:\s*\[[^\]]*["']?pull_request_target["']?""", line)
-            ):
-                findings.append(Finding(
-                    "workflow-pull-request-target", "high", relative, number,
-                    "Review pull_request_target carefully; untrusted pull-request code must not receive secrets or write tokens.",
-                ))
-            if re.search(r"(?i)\bcontents\s*:\s*write\b", line):
-                findings.append(Finding(
-                    "workflow-content-write", "medium", relative, number,
-                    "Workflow has contents: write permission; confirm it is required.",
-                ))
-            action_reference = _unpinned_action_reference(line)
-            if action_reference:
-                findings.append(Finding(
-                    "workflow-unpinned-action", "medium", relative, number,
-                    "Third-party action or reusable workflow is not pinned to a full commit SHA; tags can be moved.",
-                    evidence=action_reference,
-                ))
+    for current, dirs, names in os.walk(workflow_dir, followlinks=False):
+        current_path = Path(current)
+        dirs[:] = sorted(
+            name for name in dirs if not (current_path / name).is_symlink()
+        )
+        for name in sorted(names):
+            path = current_path / name
+            if path.is_symlink() or path.suffix.lower() not in {".yml", ".yaml"}:
+                continue
+            try:
+                if path.stat().st_size > MAX_FILE_BYTES:
+                    continue
+                lines = path.read_text(encoding="utf-8").splitlines()
+            except (OSError, UnicodeDecodeError):
+                continue
+            relative = path.relative_to(root).as_posix()
+            for number, line in enumerate(lines, 1):
+                if re.search(r"(?i)^\s*permissions\s*:\s*write-all\s*(?:#.*)?$", line):
+                    findings.append(Finding(
+                        "workflow-write-all", "medium", relative, number,
+                        "Workflow grants write-all permissions; prefer minimum required scopes.",
+                    ))
+                if (
+                    re.search(r"""(?i)^\s*["']?pull_request_target["']?\s*:""", line)
+                    or re.search(r"""(?i)^\s*-\s*["']?pull_request_target["']?\s*(?:#.*)?$""", line)
+                    or re.search(r"""(?i)^\s*on\s*:\s*\[[^\]]*["']?pull_request_target["']?""", line)
+                ):
+                    findings.append(Finding(
+                        "workflow-pull-request-target", "high", relative, number,
+                        "Review pull_request_target carefully; untrusted pull-request code must not receive secrets or write tokens.",
+                    ))
+                if re.search(r"(?i)\bcontents\s*:\s*write\b", line):
+                    findings.append(Finding(
+                        "workflow-content-write", "medium", relative, number,
+                        "Workflow has contents: write permission; confirm it is required.",
+                    ))
+                action_reference = _unpinned_action_reference(line)
+                if action_reference:
+                    findings.append(Finding(
+                        "workflow-unpinned-action", "medium", relative, number,
+                        "Third-party action or reusable workflow is not pinned to a full commit SHA; tags can be moved.",
+                        evidence=action_reference,
+                    ))
     return findings
-
 
 def scan_repository(path: str | Path, include_hidden: bool = True) -> list[Finding]:
     """Run built-in checks against a repository directory."""
