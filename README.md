@@ -49,9 +49,9 @@ reposentinel --fail-on medium
 | --- | --- | --- |
 | `private-key` | High | PEM private-key headers |
 | `aws-access-key` | High | AWS access-key ID pattern |
-| `github-token` | High | GitHub token prefixes |
+| `github-token` | High | Classic and fine-grained GitHub token prefixes |
 | `slack-token` | High | Slack token prefixes |
-| `generic-secret-assignment` | High | Credential-like assignments with quoted values |
+| `generic-secret-assignment` | High | Credential-like assignments with quoted or token-like unquoted values |
 | `workflow-write-all` | Medium | Broad GitHub Actions write-all permissions |
 | `workflow-pull-request-target` | High | Workflows using the privileged pull_request_target event |
 | `workflow-content-write` | Medium | Workflows granting contents: write |
