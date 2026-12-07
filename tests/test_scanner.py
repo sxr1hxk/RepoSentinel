@@ -49,7 +49,9 @@ def test_detects_risky_workflow_permissions(tmp_path: Path):
     workflow.mkdir(parents=True)
     (workflow / "ci.yml").write_text(
         "permissions: write-all\n"
-        "on: pull_request_target:\n"
+        "on:\n"
+        "  pull_request_target:\n"
+        "permissions:\n"
         "  contents: write\n"
     )
     findings = scan_workflows(tmp_path)
@@ -66,12 +68,40 @@ def test_detects_mutable_action_and_reusable_workflow_refs(tmp_path: Path):
         "  - uses: actions/checkout@v4\n"
         "  - uses: owner/repo/.github/workflows/build.yml@main\n"
         "  - uses: actions/setup-python@1234567890abcdef1234567890abcdef12345678\n"
+        "jobs:\n"
+        "  build:\n"
+        '    uses: "owner/repo/.github/workflows/release.yml@stable" # reusable workflow\n'
     )
     findings = [item for item in scan_workflows(tmp_path) if item.rule == "workflow-unpinned-action"]
-    assert len(findings) == 2
+    assert len(findings) == 3
     assert findings[0].evidence == "actions/checkout@v4"
     assert findings[1].evidence == "owner/repo/.github/workflows/build.yml@main"
+    assert findings[2].evidence == "owner/repo/.github/workflows/release.yml@stable"
 
+
+
+def test_detects_pull_request_target_in_inline_and_list_event_syntax(tmp_path: Path):
+    workflow = tmp_path / ".github" / "workflows" / "ci.yml"
+    workflow.parent.mkdir(parents=True)
+    workflow.write_text(
+        "# pull_request_target: this comment is not an event\n"
+        "on: [push, pull_request_target]\n"
+        "jobs:\n"
+        "  test:\n"
+        "    runs-on: ubuntu-latest\n"
+    )
+    findings = scan_workflows(tmp_path)
+    assert [item.rule for item in findings] == ["workflow-pull-request-target"]
+
+    workflow.write_text(
+        "on:\n"
+        "  - pull_request_target\n"
+        "jobs:\n"
+        "  test:\n"
+        "    runs-on: ubuntu-latest\n"
+    )
+    findings = scan_workflows(tmp_path)
+    assert [item.rule for item in findings] == ["workflow-pull-request-target"]
 
 def test_ignores_local_docker_and_sha_pinned_actions(tmp_path: Path):
     workflow = tmp_path / ".github" / "workflows" / "ci.yml"
