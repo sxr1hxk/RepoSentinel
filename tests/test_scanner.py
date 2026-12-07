@@ -14,7 +14,7 @@ def test_detects_aws_key_without_printing_full_value(tmp_path: Path):
 
 def test_detects_fine_grained_github_token(tmp_path: Path):
     token = "github_pat_" + "abcdefghijklmnopqrstuvwxyz0123456789_ABCDEF"
-    (tmp_path / ".env").write_text(f"GITHUB_TOKEN={token}\\n")
+    (tmp_path / ".env").write_text(f"GITHUB_TOKEN={token}\n")
     findings = scan_secrets(tmp_path)
     assert len(findings) == 1
     assert findings[0].rule == "github-token"
@@ -22,8 +22,8 @@ def test_detects_fine_grained_github_token(tmp_path: Path):
 
 
 def test_detects_unquoted_secret_assignments_but_not_env_lookups(tmp_path: Path):
-    content = "API_KEY=" + "abcDEF1234567890" + "\\nPASSWORD=" + "$" + "{PASSWORD}\\n"
-    content += 'password = os.getenv("PASSWORD")\\n'
+    content = "API_KEY=" + "abcDEF1234567890" + "\nPASSWORD=" + "$" + "{PASSWORD}\n"
+    content += 'password = os.getenv("PASSWORD")\n'
     (tmp_path / ".env").write_text(content)
     findings = scan_secrets(tmp_path)
     assert [item.rule for item in findings] == ["generic-secret-assignment"]
@@ -39,7 +39,7 @@ def test_skips_git_and_venv_directories(tmp_path: Path):
 
 
 def test_ignores_binary_files(tmp_path: Path):
-    data = b"\\x00" + b"pass" + b'word = "super-secret-value"'
+    data = b"\x00" + b"pass" + b'word = "super-secret-value"'
     (tmp_path / "binary.dat").write_bytes(data)
     assert scan_secrets(tmp_path) == []
 
@@ -48,9 +48,9 @@ def test_detects_risky_workflow_permissions(tmp_path: Path):
     workflow = tmp_path / ".github" / "workflows" / "nested"
     workflow.mkdir(parents=True)
     (workflow / "ci.yml").write_text(
-        "permissions: write-all\\n"
-        "on: pull_request_target:\\n"
-        "  contents: write\\n"
+        "permissions: write-all\n"
+        "on: pull_request_target:\n"
+        "  contents: write\n"
     )
     findings = scan_workflows(tmp_path)
     assert {item.rule for item in findings} == {
@@ -62,10 +62,10 @@ def test_detects_mutable_action_and_reusable_workflow_refs(tmp_path: Path):
     workflow = tmp_path / ".github" / "workflows" / "ci.yml"
     workflow.parent.mkdir(parents=True)
     workflow.write_text(
-        "steps:\\n"
-        "  - uses: actions/checkout@v4\\n"
-        "  - uses: owner/repo/.github/workflows/build.yml@main\\n"
-        "  - uses: actions/setup-python@1234567890abcdef1234567890abcdef12345678\\n"
+        "steps:\n"
+        "  - uses: actions/checkout@v4\n"
+        "  - uses: owner/repo/.github/workflows/build.yml@main\n"
+        "  - uses: actions/setup-python@1234567890abcdef1234567890abcdef12345678\n"
     )
     findings = [item for item in scan_workflows(tmp_path) if item.rule == "workflow-unpinned-action"]
     assert len(findings) == 2
@@ -77,10 +77,10 @@ def test_ignores_local_docker_and_sha_pinned_actions(tmp_path: Path):
     workflow = tmp_path / ".github" / "workflows" / "ci.yml"
     workflow.parent.mkdir(parents=True)
     workflow.write_text(
-        "steps:\\n"
-        "  - uses: ./.github/actions/local\\n"
-        "  - uses: docker://alpine:3.20\\n"
-        "  - uses: actions/checkout@1234567890abcdef1234567890abcdef12345678\\n"
+        "steps:\n"
+        "  - uses: ./.github/actions/local\n"
+        "  - uses: docker://alpine:3.20\n"
+        "  - uses: actions/checkout@1234567890abcdef1234567890abcdef12345678\n"
     )
     assert not [item for item in scan_workflows(tmp_path) if item.rule == "workflow-unpinned-action"]
 
