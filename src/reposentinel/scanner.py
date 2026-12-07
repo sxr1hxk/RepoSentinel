@@ -22,7 +22,8 @@ SECRET_PATTERNS = [
     ("generic-secret-assignment", re.compile(
         r"(?i)\b(?:api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|"
         r"secret(?:[_-]?(?:key|access[_-]?key))?|password|passwd|token|credential|"
-        r"private[_-]?key|database[_-]?url|connection[_-]?string|signing[_-]?key)\b"
+        r"aws[_-]?secret[_-]?access[_-]?key|private[_-]?key|database[_-]?url|"
+        r"connection[_-]?string|signing[_-]?key)\b"
         r"\s*[:=]\s*(?:['\"](?!\$\{|%[A-Z_]+%|<[^>]+>)[^'\"]{8,}['\"]|"
         r"(?=[A-Za-z0-9_./+=:-]{8,}(?:\s|$|#))"
         r"(?=[A-Za-z0-9_./+=:-]*[A-Za-z])(?=[A-Za-z0-9_./+=:-]*\d)"
