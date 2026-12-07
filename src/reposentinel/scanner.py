@@ -24,6 +24,8 @@ SECRET_PATTERNS = [
         r"\s*[:=]\s*['\"][^'\"]{8,}['\"]"
     )),
 ]
+USES_LINE = re.compile(r"""^\s*uses\s*:\s*["']?([^"'#\s]+)""", re.IGNORECASE)
+FULL_COMMIT_SHA = re.compile(r"^[0-9a-f]{40}$", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -68,7 +70,7 @@ def scan_secrets(root: Path, include_hidden: bool = True) -> list[Finding]:
     for path in _iter_files(root, include_hidden):
         try:
             raw = path.read_bytes()
-            if b"\0" in raw:
+            if b"\\0" in raw:
                 continue
             content = raw.decode("utf-8")
         except (OSError, UnicodeDecodeError):
@@ -88,8 +90,25 @@ def scan_secrets(root: Path, include_hidden: bool = True) -> list[Finding]:
     return findings
 
 
+def _unpinned_action_reference(line: str) -> str | None:
+    """Return a mutable GitHub action/workflow reference, if present."""
+    match = USES_LINE.match(line)
+    if not match:
+        return None
+    reference = match.group(1)
+    # Local actions, Docker actions, and expressions use different pinning semantics.
+    if reference.startswith(("./", "docker://", "${{")):
+        return None
+    if "@" not in reference:
+        return None
+    revision = reference.rsplit("@", 1)[1]
+    if FULL_COMMIT_SHA.fullmatch(revision):
+        return None
+    return reference
+
+
 def scan_workflows(root: Path) -> list[Finding]:
-    """Inspect GitHub Actions workflow files, including nested workflow folders."""
+    """Inspect GitHub Actions workflows, including permissions and action pinning."""
     findings: list[Finding] = []
     workflow_dir = root / ".github" / "workflows"
     if not workflow_dir.is_dir() or workflow_dir.is_symlink():
@@ -117,6 +136,13 @@ def scan_workflows(root: Path) -> list[Finding]:
                 findings.append(Finding(
                     "workflow-content-write", "medium", relative, number,
                     "Workflow has contents: write permission; confirm it is required.",
+                ))
+            action_reference = _unpinned_action_reference(line)
+            if action_reference:
+                findings.append(Finding(
+                    "workflow-unpinned-action", "medium", relative, number,
+                    "Third-party action or reusable workflow is not pinned to a full commit SHA; tags can be moved.",
+                    evidence=action_reference,
                 ))
     return findings
 
