@@ -20,8 +20,10 @@ SECRET_PATTERNS = [
     ("github-token", re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b")),
     ("slack-token", re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b")),
     ("generic-secret-assignment", re.compile(
-        r"(?i)\b(?:api[_-]?key|access[_-]?token|client[_-]?secret|password)\b"
-        r"\s*[:=]\s*(?:['\"][^'\"]{8,}['\"]|"
+        r"(?i)\b(?:api[_-]?key|access[_-]?token|auth[_-]?token|client[_-]?secret|"
+        r"secret(?:[_-]?(?:key|access[_-]?key))?|password|passwd|token|credential|"
+        r"private[_-]?key|database[_-]?url|connection[_-]?string|signing[_-]?key)\b"
+        r"\s*[:=]\s*(?:['\"](?!\$\{|%[A-Z_]+%|<[^>]+>)[^'\"]{8,}['\"]|"
         r"(?=[A-Za-z0-9_./+=:-]{8,}(?:\s|$|#))"
         r"(?=[A-Za-z0-9_./+=:-]*[A-Za-z])(?=[A-Za-z0-9_./+=:-]*\d)"
         r"[A-Za-z0-9_./+=:-]+)"
