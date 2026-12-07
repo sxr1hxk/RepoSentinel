@@ -27,7 +27,10 @@ SECRET_PATTERNS = [
         r"[A-Za-z0-9_./+=:-]+)"
     )),
 ]
-USES_LINE = re.compile(r"""^\s*(?:-\s*)?uses\s*:\s*["']?([^"'#\s]+)""", re.IGNORECASE)
+USES_LINE = re.compile(
+    r"""^\s*(?:-\s*)?(?:[^#\n]*?,\s*)?uses\s*:\s*["']?([^"'#,\s}]+)""",
+    re.IGNORECASE,
+)
 FULL_COMMIT_SHA = re.compile(r"^[0-9a-f]{40}$", re.IGNORECASE)
 
 
